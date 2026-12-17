@@ -19,18 +19,13 @@ When a claim PDF is uploaded to Amazon S3, the workflow starts automatically. Di
 ## Project Architecture
 
 ```mermaid
-flowchart TD
-    A["Claim PDF Upload"] --> B["Amazon S3"]
-    B --> C["Trigger Lambda"]
-    C --> D["AWS Step Functions"]
-    D --> E["Ingestion Lambda"]
-    E --> F["Amazon Textract"]
-    F --> G["Extract Claim, Policy and Receipt"]
-    G --> H["Payout Lambda"]
-    H --> I["Coverage Lambda"]
-    I --> J["Google Gemini API"]
-    J --> K["Coverage Assessment"]
-    K --> L["Final Output"]
+flowchart LR
+    S3["Amazon S3<br/>(Claim, Policy & Receipt PDFs)"] -->|Claim Upload Event| Trigger["Trigger Lambda"]
+    Trigger -->|Start Execution| SFN["AWS Step Functions"]
+    SFN --> Ingestion["1. Ingestion Lambda<br/>(Amazon Textract)"]
+    Ingestion --> Payout["2. Payout Lambda<br/>(Receipt Amounts)"]
+    Payout --> Coverage["3. Coverage Lambda<br/>(Google Gemini API)"]
+    Coverage --> Final["Final Output<br/>(Payout + Coverage Results)"]
 ```
 
 ## How Does the Project Work?
