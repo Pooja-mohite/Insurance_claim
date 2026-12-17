@@ -1,0 +1,53 @@
+{
+  "Comment": "Invoke the ingestion, payout, and coverage Lambdas in order.",
+  "StartAt": "Ingestion",
+  "States": {
+    "Ingestion": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${ingestion_lambda_arn}",
+        "Payload.$": "$"
+      },
+      "OutputPath": "$.Payload",
+      "Next": "Payout"
+    },
+    "Payout": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${payout_lambda_arn}",
+        "Payload": {
+          "ingestion_result.$": "$"
+        }
+      },
+      "ResultPath": "$.payout_result",
+      "Next": "Coverage"
+    },
+    "Coverage": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${coverage_lambda_arn}",
+        "Payload": {
+          "job_id.$": "$.job_id",
+          "policy_number.$": "$.policy_number",
+          "claim_text.$": "$.claim_text",
+          "policy_text.$": "$.policy_text"
+        }
+      },
+      "ResultPath": "$.coverage_result",
+      "Next": "FinalOutput"
+    },
+    "FinalOutput": {
+      "Type": "Pass",
+      "Parameters": {
+        "job_id.$": "$.job_id",
+        "policy_number.$": "$.policy_number",
+        "payout_result.$": "$.payout_result.Payload",
+        "coverage_result.$": "$.coverage_result.Payload"
+      },
+      "End": true
+    }
+  }
+}

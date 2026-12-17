@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+*.egg-info/
+
+# Secrets and environment files
+.env
+.env.*
+*.pem
+*.key
+credentials
+
+# Terraform local files
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.auto.tfvars
+
+# Local test data and outputs
+coverage_event.json
+output.txt
+*_test_output.json
+*.pdf
+
+# Editor files
+.vscode/
+.DS_Store

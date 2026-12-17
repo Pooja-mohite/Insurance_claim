@@ -1,0 +1,8 @@
+env                       = "dev"
+project                   = "insurance-claim"
+region                    = "us-east-1"
+
+ingestion_lambda_zip_path = "../../../../agents/ingestion/ingestion.zip"
+coverage_lambda_zip_path  = "../../../../agents/coverage/coverage.zip"
+payout_lambda_zip_path    = "../../../../agents/payout/payout.zip"
+trigger_lambda_zip_path   = "../../../../agents/trigger/trigger.zip"
