@@ -4,6 +4,8 @@ An automated insurance claims processing project built using **Python, AWS, Terr
 
 This project helps automate the insurance claim review process. It extracts information from claim documents, policy documents, and hospital receipts, then uses AI to assess whether the claim matches the policy conditions.
 
+## Live Demo: **[View Insurance Claims Demo](https://pooja-mohite.github.io/Insurance_claim/)**
+
 ## Project Overview
 
 Normally, insurance claim processing requires checking multiple documents manually, such as:
@@ -27,97 +29,6 @@ flowchart LR
     Payout --> Coverage["3. Coverage Lambda<br/>(Google Gemini API)"]
     Coverage --> Final["Final Output<br/>(Payout + Coverage Results)"]
 ```
-
-## How Does the Project Work?
-
-### 1. Claim Upload – Amazon S3
-
-The user uploads a claim PDF into the configured S3 bucket.
-
-S3 automatically detects the new file and triggers the workflow.
-
-Only files matching the configured claim file path and PDF extension are accepted. Policy and receipt files do not independently start the workflow.
-
-### 2. Trigger Lambda
-
-The Trigger Lambda receives the S3 upload event.
-
-It:
-- Checks whether the uploaded file is a claim PDF.
-- Generates a unique Job ID.
-- Starts the AWS Step Functions workflow.
-
-### 3. Ingestion Lambda – Document Extraction
-
-The Ingestion Lambda uses **Amazon Textract** to read text from PDF documents.
-
-It processes three documents:
-
-- Claim PDF
-- Matching policy PDF
-- Hospital receipt PDF
-
-It extracts the policy number from the claim document and finds the corresponding policy PDF.
-
-It also searches for a receipt file in the same S3 folder.
-
-From the receipt, it extracts:
-- Base procedure amount paid
-- Consumables amount paid
-- Total amount paid
-
-### 4. Payout Lambda – Receipt Amount Details
-
-The Payout Lambda receives the extracted receipt information.
-
-It returns the available expense amounts in a structured format.
-
-If the receipt information is missing, it returns an unavailable response.
-
-### 5. Coverage Lambda – AI-Based Assessment
-
-The Coverage Lambda uses the **Google Gemini API** to review the claim and policy information.
-
-It checks details such as:
-- Policy number
-- Insured person's information
-- Hospitalization dates
-- Policy validity period
-- Treatment and policy conditions
-
-Gemini returns a structured coverage assessment, including the claim status, policy basis, missing information, and review requirements.
-
-Configured Gemini models:
-
-- Primary: `gemini-4-hydrogen`
-- Fallback: `gemini-3.5-flash-lite`
-
-### 6. Final Output – AWS Step Functions
-
-AWS Step Functions manages the complete workflow in this order:
-
-`Ingestion → Payout → Coverage → FinalOutput`
-
-The final output contains:
-
-- Job ID
-- Policy number
-- Payout result
-- Coverage result
-
-## Technologies Used
-
-| Technology | Purpose |
-|---|---|
-| Python 3.12 | Backend logic |
-| Amazon S3 | Store claim documents |
-| AWS Lambda | Run processing functions |
-| AWS Step Functions | Manage workflow execution |
-| Amazon Textract | Extract text from PDF files |
-| AWS IAM | Manage permissions |
-| Amazon CloudWatch | Monitor Lambda logs |
-| Terraform | Create AWS infrastructure |
-| Google Gemini API | AI-based coverage assessment |
 
 ## Project Folder Structure
 
@@ -149,24 +60,6 @@ Insurance_claim/
         └── claims-processing.asl.json
 ```
 
-## Sample Successful Execution
-
-The project was successfully tested using sample insurance documents.
-
-| Details | Sample Result |
-|---|---|
-| Policy Number | POL-1234 |
-| Base Procedure Amount | ₹45,000 |
-| Consumables Amount | ₹8,500 |
-| Total Amount | ₹53,500 |
-| Coverage Assessment | potentially_covered |
-| Claim Status | APPROVED |
-| Missing Information | None |
-
-The workflow successfully completed all four stages and returned the payout and coverage results.
-
-## How to Run the Project
-
 ### Prerequisites
 
 - AWS Account
@@ -176,76 +69,63 @@ The workflow successfully completed all four stages and returned the payout and 
 - Google Gemini API key
 - ZIP utility
 
-### 1. Clone the Repository
-
-```bash
+### Setup and Deployement & Testing
+1. **Clone the Repository**
 git clone https://github.com/Pooja-mohite/Insurance_claim.git
 cd Insurance_claim
-```
+2. **Configure AWS Access**
+Configure AWS CLI with an appropriately permissioned IAM identity:
 
-### 2. Create Lambda Deployment Packages
+aws configure
+aws sts get-caller-identity
+Set the AWS region to us-east-1.
 
-```bash
+3. **Create Lambda Deployment Packages**
+Run from the project root:
+
 (cd src/agents/trigger && zip -j trigger.zip main.py)
-
 (cd src/agents/ingestion && zip -j ingestion.zip main.py)
-
 bash src/agents/payout/package.sh
-
 bash src/agents/coverage/package.sh
-```
+These commands create four separate Lambda ZIP packages. The Coverage package script also installs its required dependencies.
 
-### 3. Configure Terraform
-
-```bash
+4. **Configure Terraform**
 cd src/infra/tenants/appicenter/dev
-
 cp dev.auto.tfvars.example dev.auto.tfvars
-```
 
-Update the local configuration according to your AWS account and environment.
 
-### 4. Initialize and Validate Terraform
+5. **Configure Gemini API**
+In AWS Console → Lambda → insurance-claim-dev-coverage → Configuration → Environment variables, add:
+GEMINI_API_KEY
 
-```bash
+Enter your Gemini API key and save.
+
+6.**Deploy AWS Infrastructure**
+Run from src/infra/tenants/appicenter/dev:
+
 terraform init
 terraform fmt -check -recursive
 terraform validate
-```
-
-### 5. Review and Deploy AWS Resources
-
-```bash
 terraform plan
 terraform apply
-```
 
-Review the plan carefully before approving deployment. AWS resource usage may incur charges.
+7. **Test the Complete Workflow**
+Upload the supporting documents to the configured S3 bucket in this order:
 
-Configure the Gemini API key securely in the Coverage Lambda environment. Never commit API keys or AWS credentials to GitHub.
+Policy PDF:
 
-## Future Improvements
+aws s3 cp POL-1234.pdf s3://insurance-claim-dev-claims/appicenter/POL-1234.pdf --region us-east-1
+Receipt PDF:
 
-- Build a public claim upload website.
-- Add secure document upload.
-- Display live workflow execution status.
-- Add duplicate event handling.
-- Improve human review and exception handling.
+aws s3 cp receipt.pdf s3://insurance-claim-dev-claims/appicenter/receipt.pdf --region us-east-1
+Claim PDF (upload last):
 
-## Project Status
+aws s3 cp claim-final.pdf s3://insurance-claim-dev-claims/appicenter/claim-final.pdf --region us-east-1
+Uploading the claim automatically starts the workflow.
 
-- AWS infrastructure deployed using Terraform.
-- Four Lambda functions deployed successfully.
-- S3 automatic trigger verified.
-- Step Functions workflow verified.
-- End-to-end sample execution completed successfully.
+View the execution in:
 
-## Disclaimer
+AWS Console → Step Functions → insurance-claim-dev-claims-processing → Executions
 
-This is an educational project demonstrating AI-assisted insurance claim processing. The generated coverage assessment is advisory and does not represent an official insurance approval or payment authorization. Human review is required.
+Open the execution Graph View to monitor Ingestion, Payout, Coverage, and FinalOutput.
 
-## Author
-
-**Pooja Mohite**
-
-GitHub: [Pooja-mohite](https://github.com/Pooja-mohite)
