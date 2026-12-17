@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClaimFlow — Insurance Claims Dashboard</title>
+  <style>
+    :root{--navy:#0b1f3a;--navy2:#122d52;--blue:#2563eb;--sky:#eef5ff;--text:#172033;--muted:#68738a;--line:#e6eaf2;--green:#15803d;--amber:#b45309;--white:#fff}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);background:#f5f7fb}
+    button,input{font:inherit}
+    .app{display:grid;grid-template-columns:245px minmax(0,1fr);min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:245px;background:var(--navy);color:#fff;padding:26px 18px;display:flex;flex-direction:column;z-index:20}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 8px 25px;font-size:20px;font-weight:750}
+    .brand-mark{width:35px;height:35px;border-radius:10px;background:#fff;color:var(--navy);display:grid;place-items:center;font-weight:900}
+    .nav{display:grid;gap:5px}
+    .nav a{color:#bac8dc;text-decoration:none;padding:11px 12px;border-radius:8px;font-size:14px;display:flex;gap:11px;align-items:center}
+    .nav a:hover,.nav a.active{background:rgba(255,255,255,.11);color:#fff}
+    .nav-icon{width:18px;text-align:center}
+    .sidebar-foot{margin-top:auto;font-size:12px;color:#8092ad;padding:12px 8px}
+    .repo{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;margin-top:10px;font-weight:650}
+    .main{grid-column:2;min-width:0}
+    .topbar{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 38px;position:sticky;top:0;z-index:15}
+    .topbar h1{font-size:18px;margin:0}
+    .top-actions{display:flex;align-items:center;gap:12px}
+    .status-pill{font-size:12px;background:#ecfdf3;color:#166534;border:1px solid #bbf7d0;padding:7px 10px;border-radius:999px}
+    .menu-button{display:none;border:0;background:var(--navy);color:#fff;border-radius:8px;padding:8px 11px}
+    .content{padding:32px 38px 60px;max-width:1450px;margin:auto}
+    section{scroll-margin-top:90px;margin-bottom:34px}
+    .hero{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;border-radius:14px;padding:30px;display:flex;justify-content:space-between;gap:24px;overflow:hidden}
+    .hero h2{font-size:28px;margin:0 0 8px}
+    .hero p{color:#cbd6e8;margin:0;max-width:650px;line-height:1.55}
+    .hero-badge{text-align:right;flex-shrink:0}
+    .hero-badge strong{display:block;font-size:31px}
+    .hero-badge span{font-size:12px;color:#bac8dc}
+    .section-title{display:flex;align-items:end;justify-content:space-between;margin-bottom:15px}
+    .section-title h2{font-size:20px;margin:0}
+    .section-title p{color:var(--muted);font-size:13px;margin:4px 0 0}
+    .card-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(11,31,58,.035)}
+    .card-icon{width:38px;height:38px;border-radius:9px;background:var(--sky);color:var(--blue);display:grid;place-items:center;font-weight:800;margin-bottom:15px}
+    .card h3{font-size:14px;margin:0 0 6px}
+    .card p{font-size:12px;color:var(--muted);line-height:1.45;margin:0}
+    .upload-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .upload{border:1.5px dashed #bdc7d8;border-radius:12px;background:#fff;padding:18px;text-align:center;transition:.2s}
+    .upload.dragover{border-color:var(--blue);background:#f7faff}
+    .upload-icon{font-size:23px;color:var(--blue)}
+    .upload h3{font-size:14px;margin:8px 0 4px}
+    .upload p{font-size:11px;color:var(--muted);margin:0 0 12px}
+    .file-name{font-size:11px;color:var(--green);min-height:16px;margin-top:9px}
+    .btn{border:0;border-radius:8px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer}
+    .btn-primary{background:var(--blue);color:#fff}
+    .btn-outline{background:#fff;border:1px solid #ccd5e3;color:var(--text)}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .demo-panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px}
+    .demo-head{display:flex;align-items:center;justify-content:space-between;gap:15px}
+    .demo-label{font-size:12px;color:var(--amber);background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.35;max-width:620px}
+    .demo-actions{display:flex;gap:8px;flex-shrink:0}
+    .progress-track{height:7px;background:#edf0f5;border-radius:999px;margin:24px 0 18px;overflow:hidden}
+    .progress-bar{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#60a5fa);transition:width .45s ease}
+    .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    .step{border:1px solid var(--line);border-radius:10px;padding:13px;position:relative}
+    .step-num{width:25px;height:25px;border-radius:50%;background:#edf0f5;color:#7b8496;display:grid;place-items:center;font-size:12px;font-weight:800;margin-bottom:9px}
+    .step h3{font-size:13px;margin:0 0 4px}
+    .step-status{font-size:11px;color:var(--muted)}
+    .step.active{border-color:#93b4f7;background:#f7faff}
+    .step.active .step-num{background:var(--blue);color:#fff;animation:pulse 1s infinite}
+    .step.done{border-color:#bbdfc7;background:#fbfffc}
+    .step.done .step-num{background:var(--green);color:#fff}
+    .step.done .step-status{color:var(--green)}
+    @keyframes pulse{50%{box-shadow:0 0 0 5px rgba(37,99,235,.16)}}
+    .results-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}
+    .results-table{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px}
+    .result-row{display:flex;justify-content:space-between;gap:15px;padding:11px 0;border-bottom:1px solid #edf0f5;font-size:13px}
+    .result-row:last-child{border:0}
+    .result-row span:first-child{color:var(--muted)}
+    .result-row strong{text-align:right}
+    .assessment{background:var(--navy);color:#fff;border-radius:12px;padding:22px}
+    .assessment h3{margin:0 0 12px;font-size:14px}
+    .assessment-value{font-size:24px;font-weight:800;color:#93c5fd}
+    .assessment p{font-size:12px;color:#bac8dc;line-height:1.5}
+    .review{margin-top:14px;background:rgba(255,255,255,.08);border-left:3px solid #fbbf24;padding:10px;font-size:12px}
+    .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .flow-list{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+    .flow-node{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 8px;text-align:center;font-size:11px;font-weight:700}
+    .flow-node:not(:last-child){position:relative}
+    .architecture-list{display:grid;gap:10px}
+    .architecture-list div{background:#fff;border:1px solid var(--line);padding:12px;border-radius:8px;font-size:13px}
+    .architecture-list strong{color:var(--blue)}
+    .about{text-align:center;padding:25px;background:#fff;border:1px solid var(--line);border-radius:12px}
+    .about p{color:var(--muted);max-width:700px;margin:8px auto 14px;font-size:13px}
+    .overlay{display:none}
+    @media(max-width:1050px){.card-grid{grid-template-columns:repeat(2,1fr)}.flow-list{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:760px){
+      .app{display:block}.sidebar{transform:translateX(-100%);transition:.25s}.sidebar.open{transform:none}.overlay{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:19;opacity:0;pointer-events:none}.overlay.show{opacity:1;pointer-events:auto}
+      .main{grid-column:auto}.topbar{padding:0 18px}.topbar h1{font-size:16px}.menu-button{display:block}.content{padding:22px 18px 50px}.hero{padding:24px}.hero h2{font-size:23px}.hero-badge{display:none}.upload-grid,.steps,.results-grid,.info-grid{grid-template-columns:1fr}.card-grid{grid-template-columns:1fr 1fr}.demo-head{align-items:flex-start;flex-direction:column}.demo-actions{width:100%}.demo-actions .btn{flex:1}.status-pill{display:none}.flow-list{grid-template-columns:repeat(2,1fr)}
+    }
+    @media(max-width:430px){.card-grid{grid-template-columns:1fr}.top-actions{gap:6px}.flow-list{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">C</div><span>ClaimFlow</span></div>
+      <nav class="nav">
+        <a class="active" href="#dashboard"><span class="nav-icon">⌂</span>Dashboard</a>
+        <a href="#submit"><span class="nav-icon">＋</span>Submit Claim</a>
+        <a href="#workflow"><span class="nav-icon">◷</span>Processing Workflow</a>
+        <a href="#results"><span class="nav-icon">≡</span>Results</a>
+        <a href="#architecture"><span class="nav-icon">◇</span>Architecture</a>
+        <a href="#about"><span class="nav-icon">i</span>About</a>
+      </nav>
+      <div class="sidebar-foot">Insurance Claims Processing
+        <a class="repo" href="https://github.com/Pooja-mohite/Insurance_claim" target="_blank" rel="noopener">⌘ GitHub Repository ↗</a>
+      </div>
+    </aside>
+    <div class="overlay" id="overlay"></div>
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-button" id="menuButton" aria-label="Open navigation">☰</button>
+        <h1>Claims Operations Dashboard</h1>
+        <div class="top-actions"><span class="status-pill">● AWS Demo Environment</span></div>
+      </header>
+      <div class="content">
+        <section id="dashboard">
+          <div class="hero">
+            <div><h2>Insurance Claims Processing</h2><p>A serverless, event-driven claims workflow designed to automate document ingestion, extraction, payout calculation and coverage assessment.</p></div>
+            <div class="hero-badge"><strong>4</strong><span>Workflow stages</span></div>
+          </div>
+          <div style="height:28px"></div>
+          <div class="section-title"><div><h2>Project overview</h2><p>Cloud services powering the claims pipeline</p></div></div>
+          <div class="card-grid">
+            <article class="card"><div class="card-icon">S3</div><h3>Amazon S3</h3><p>Secure document storage for claims, policies and receipts.</p></article>
+            <article class="card"><div class="card-icon">λ</div><h3>AWS Lambda</h3><p>Serverless compute orchestrating extraction and assessment logic.</p></article>
+            <article class="card"><div class="card-icon">Tx</div><h3>Amazon Textract</h3><p>Intelligent OCR for structured data extraction from PDFs.</p></article>
+            <article class="card"><div class="card-icon">DB</div><h3>DynamoDB</h3><p>Fast, durable storage for claim status and workflow results.</p></article>
+          </div>
+        </section>
+
+        <section id="submit">
+          <div class="section-title"><div><h2>Submit Claim</h2><p>Attach claim documents to begin the demo workflow</p></div></div>
+          <div class="upload-grid">
+            <div class="upload" data-upload="claim"><div class="upload-icon">▣</div><h3>Claim Document</h3><p>Claim form in PDF format</p><input hidden type="file" accept=".pdf,application/pdf" id="claimFile"><button class="btn btn-outline" onclick="document.getElementById('claimFile').click()">Choose PDF</button><div class="file-name"></div></div>
+            <div class="upload" data-upload="policy"><div class="upload-icon">▤</div><h3>Policy Document</h3><p>Active policy in PDF format</p><input hidden type="file" accept=".pdf,application/pdf" id="policyFile"><button class="btn btn-outline" onclick="document.getElementById('policyFile').click()">Choose PDF</button><div class="file-name"></div></div>
+            <div class="upload" data-upload="receipt"><div class="upload-icon">≋</div><h3>Receipt Document</h3><p>Expense receipt in PDF format</p><input hidden type="file" accept=".pdf,application/pdf" id="receiptFile"><button class="btn btn-outline" onclick="document.getElementById('receiptFile').click()">Choose PDF</button><div class="file-name"></div></div>
+          </div>
+        </section>
+
+        <section id="workflow">
+          <div class="section-title"><div><h2>Processing Workflow</h2><p>Run the end-to-end simulation</p></div></div>
+          <div class="demo-panel">
+            <div class="demo-head">
+              <div class="demo-label"><strong>Demo Mode:</strong> Uses simulated data and a simulated workflow. It is not a real insurance approval or payout determination.</div>
+              <div class="demo-actions"><button class="btn btn-primary" id="demoButton">▶ Run Demo</button><button class="btn btn-outline" id="resetButton">↻ Reset Demo</button></div>
+            </div>
+            <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+            <div class="steps" id="steps">
+              <div class="step" data-step="0"><div class="step-num">1</div><h3>Trigger</h3><div class="step-status">Waiting</div></div>
+              <div class="step" data-step="1"><div class="step-num">2</div><h3>Ingestion</h3><div class="step-status">Waiting</div></div>
+              <div class="step" data-step="2"><div class="step-num">3</div><h3>Payout</h3><div class="step-status">Waiting</div></div>
+              <div class="step" data-step="3"><div class="step-num">4</div><h3>Coverage</h3><div class="step-status">Waiting</div></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="results">
+          <div class="section-title"><div><h2>Sample Results</h2><p>Illustrative extracted and assessed information</p></div></div>
+          <div class="results-grid">
+            <div class="results-table">
+              <div class="result-row"><span>Policy Number</span><strong id="policyNumber">POL-2026-10482</strong></div>
+              <div class="result-row"><span>Claim Amount</span><strong id="claimAmount">$12,500.00</strong></div>
+              <div class="result-row"><span>Deductible</span><strong id="deductible">$500.00</strong></div>
+              <div class="result-row"><span>Receipt Amount</span><strong id="receiptAmount">$11,800.00</strong></div>
+              <div class="result-row"><span>Simulated Payout</span><strong id="payoutAmount">$11,300.00</strong></div>
+            </div>
+            <div class="assessment"><h3>Coverage Assessment</h3><div class="assessment-value" id="coverageValue">Partially Covered</div><p id="coverageText">Simulated assessment indicates potential coverage subject to policy limits and supporting documentation.</p><div class="review"><strong>Human Review Required: Yes</strong><br><span>Manual validation recommended</span></div></div>
+          </div>
+        </section>
+
+        <section id="architecture">
+          <div class="section-title"><div><h2>Architecture & Workflow</h2><p>Event-driven AWS processing pattern</p></div></div>
+          <div class="flow-list">
+            <div class="flow-node">PDF Upload → S3</div><div class="flow-node">S3 Event → Lambda</div><div class="flow-node">Textract → Extract</div><div class="flow-node">Rules → Assess</div><div class="flow-node">DynamoDB → Results</div>
+          </div>
+          <div style="height:14px"></div>
+          <div class="architecture-list">
+            <div><strong>Ingestion:</strong> documents are uploaded to encrypted S3 storage and generate workflow events.</div>
+            <div><strong>Processing:</strong> Lambda functions invoke document analysis and apply deterministic payout and coverage rules.</div>
+            <div><strong>Results:</strong> workflow status and extracted fields are persisted for downstream review and reporting.</div>
+          </div>
+        </section>
+
+        <section id="about">
+          <div class="about"><h2>About ClaimFlow</h2><p>A demonstration interface for an AWS-based insurance claims processing system. Use it to explore the proposed experience; all documents and outcomes shown here are simulated.</p><a class="repo" style="justify-content:center;color:var(--blue)" href="https://github.com/Pooja-mohite/Insurance_claim" target="_blank" rel="noopener">View project on GitHub ↗</a></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <script>
+    const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay'),menuButton=document.getElementById('menuButton');
+    function closeMenu(){sidebar.classList.remove('open');overlay.classList.remove('show')}
+    menuButton.addEventListener('click',()=>{sidebar.classList.toggle('open');overlay.classList.toggle('show')});
+    overlay.addEventListener('click',closeMenu);
+    document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{document.querySelectorAll('.nav a').forEach(x=>x.classList.remove('active'));a.classList.add('active');closeMenu()}));
+
+    document.querySelectorAll('.upload input[type=file]').forEach(input=>{
+      input.addEventListener('change',()=>updateFile(input));
+    });
+    function updateFile(input){
+      const box=input.closest('.upload'),name=box.querySelector('.file-name');
+      if(input.files[0]) name.textContent='✓ '+input.files[0].name;
+    }
+    document.querySelectorAll('.upload').forEach(box=>{
+      ['dragenter','dragover'].forEach(e=>box.addEventListener(e,x=>{x.preventDefault();box.classList.add('dragover')}));
+      ['dragleave','drop'].forEach(e=>box.addEventListener(e,x=>{x.preventDefault();box.classList.remove('dragover')}));
+      box.addEventListener('drop',e=>{
+        const input=box.querySelector('input');
+        if(e.dataTransfer.files.length){input.files=e.dataTransfer.files;updateFile(input)}
+      });
+    });
+
+    const demoButton=document.getElementById('demoButton'),resetButton=document.getElementById('resetButton'),progressBar=document.getElementById('progressBar');
+    const stageNames=['Trigger','Ingestion','Payout','Coverage'];
+    let running=false,timers=[];
+    function setStep(index,state){
+      const step=document.querySelector(`.step[data-step="${index}"]`);
+      step.classList.remove('active','done');
+      if(state==='active') step.classList.add('active');
+      if(state==='done') step.classList.add('done');
+      step.querySelector('.step-status').textContent=state==='active'?'Processing…':state==='done'?'Complete':'Waiting';
+    }
+    function resetDemo(){
+      timers.forEach(clearTimeout);timers=[];running=false;
+      demoButton.disabled=false;demoButton.textContent='▶ Run Demo';progressBar.style.width='0';
+      document.querySelectorAll('.step').forEach((s,i)=>{s.classList.remove('active','done');s.querySelector('.step-status').textContent='Waiting'});
+    }
+    function runDemo(){
+      if(running)return;
+      running=true;demoButton.disabled=true;demoButton.textContent='Running…';
+      document.querySelectorAll('.step').forEach((s,i)=>setStep(i,'waiting'));
+      stageNames.forEach((_,i)=>{
+        timers.push(setTimeout(()=>{setStep(i,'active');progressBar.style.width=((i+.35)/4*100)+'%'},i*850));
+        timers.push(setTimeout(()=>{setStep(i,'done');progressBar.style.width=((i+1)/4*100)+'%'},i*850+650));
+      });
+      timers.push(setTimeout(()=>{running=false;demoButton.disabled=false;demoButton.textContent='✓ Demo Complete';},4*850+650));
+    }
+    demoButton.addEventListener('click',runDemo);resetButton.addEventListener('click',resetDemo);
+  </script>
+</body>
+</html>
